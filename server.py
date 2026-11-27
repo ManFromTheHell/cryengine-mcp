@@ -96,6 +96,35 @@ first; results are measurements read back from the engine's files, not "ok". Sho
 mcp = FastMCP("cryengine", instructions=INSTRUCTIONS)
 
 
+def _install_tool_hints(app):
+    """Give every @mcp.tool the MCP safety hints (readOnlyHint, destructiveHint, idempotentHint, openWorldHint) from tools/tool_hints.json, so a client can warn before a
+    state-changing call. The table is reviewed by tests/test_tool_hints.py (every tool has an entry, read-only tools are never destructive, ...). A tool without an entry, a missing
+    file or an older `mcp` package that has no annotations simply registers without hints."""
+    try:
+        from mcp.types import ToolAnnotations
+        with open(os.path.join(_paths.ROOT, "tools", "tool_hints.json"), encoding="utf-8") as f:
+            table = json.load(f)
+    except Exception:
+        return
+    register = app.tool
+
+    def tool(*args, **kwargs):
+        def apply(fn):
+            hints = table.get(kwargs.get("name") or fn.__name__)
+            if hints and "annotations" not in kwargs:
+                try:
+                    note = ToolAnnotations(**{k: hints[k] for k in ("readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint")})
+                    return register(*args, annotations=note, **kwargs)(fn)
+                except TypeError:                         # an older FastMCP.tool without the annotations argument
+                    pass
+            return register(*args, **kwargs)(fn)
+        return apply
+    app.tool = tool
+
+
+_install_tool_hints(mcp)
+
+
 def _exchange(cmd: str, timeout: float = TIMEOUT_SECONDS) -> dict:
     """One raw round trip to the plugin: no recovery, no explanation. Raises the socket errors as they are."""
     request_id = next(_request_ids)
@@ -373,10 +402,10 @@ def project_info() -> dict:
 
 @mcp.tool()
 def use_project(path: str) -> dict:
-    """Make another CRYENGINE project the one these tools work on (a folder holding Game.cryproject, or the file itself). Writes active_project.txt in the repository root; the tool modules read it
-    when the MCP server starts, so RESTART/RECONNECT the cryengine MCP server afterwards (the result says so). Nothing in the project is changed and the editor is not touched: the
-    editor-side tools keep describing whatever project the open Sandbox has until the editor is reopened on this one (the engine's project list is projects.json). path='' clears it
-    (back to the parent folder of the repository)."""
+    """CHANGES THE SERVER'S CONFIGURATION (not read-only): makes another CRYENGINE project the one these tools work on (a folder holding Game.cryproject, or the file itself) by writing
+    (overwriting) active_project.txt in the repository root; path='' DELETES that file (back to the parent folder of the repository). The tool modules read it when the MCP server starts, so
+    RESTART/RECONNECT the cryengine MCP server afterwards (the result says so). Nothing inside the project is changed and the editor is not touched: the editor-side tools keep describing
+    whatever project the open Sandbox has until the editor is reopened on this one (the engine's project list is projects.json)."""
     import project_root
     if not path:
         if os.path.isfile(project_root.ACTIVE_FILE):

@@ -1,0 +1,1080 @@
+{
+ "add_component": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "adds a component to a level entity via bridge.entity.add_component with no undo step; a singleton already present is refused."
+ },
+ "anim_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "creates a character to read its joint and animation names and compares them with project files."
+ },
+ "anim_sample": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs a clip on a fresh transient character instance and reads the pose; nothing is persisted."
+ },
+ "asset_info": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads .cryasset metadata files."
+ },
+ "asset_metadata": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "with apply=true copies only missing .cryasset files into the project (existing ones are never touched); the default is a dry run."
+ },
+ "asset_report": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "answers summary, coverage, heaviest and unused reports from .cryasset files."
+ },
+ "audio_report": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "measures an existing audio file via audio_mod.report and changes nothing."
+ },
+ "audio_triggers": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "only reads ACE library files and the C++ sources."
+ },
+ "bt_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "loads the tree into the engine's loader for comparison and changes no files or level state."
+ },
+ "bt_nodes": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "lists node types, cached in engine_data/bt_nodes.json; refresh only re-queries the editor."
+ },
+ "build_mesh": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "builds an FBX and a .cgf with rc.exe into Assets, additive, and refuses to overwrite without overwrite=true."
+ },
+ "character_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "creates each character instance and releases it at once; nothing is spawned in the level and no files change."
+ },
+ "click_dialog_button": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "performs a real click on a dialog button (bridge.dialog.click), which may be Discard/No/Yes and cannot be undone."
+ },
+ "compare_shots": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "measures two existing pictures and writes only a difference picture under job_runs."
+ },
+ "component_properties": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "can overwrite component properties on an entity (and with persist=true saves the level) when values is given, so it is not read-only."
+ },
+ "create_ai_path": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a new AIPath object per call and only deletes that same new object if the points are off-mesh."
+ },
+ "create_collision_wall": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a new Brush object per call and writes a collision-proxy .mtl only when it does not already exist (never overwrites)."
+ },
+ "create_nav_seed_point": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a new NavigationSeedPoint object per call."
+ },
+ "create_navigation_area": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a new NavigationArea object per call (deletes only its own half-built object on failure)."
+ },
+ "create_object": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a new editor object through props_mod.create, refusing a taken name; undoable, not saved."
+ },
+ "cryproject_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "parses .cryproject files and compares them with the engine's project-manager read."
+ },
+ "cvar_info": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "looks up one cvar in the saved catalog."
+ },
+ "cvar_search": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches the saved cvar catalog."
+ },
+ "debug_view": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "sets cvars in the editor, takes viewport screenshots into the project, then restores and reads back the cvars."
+ },
+ "debug_views": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "returns a catalog read from the engine's shipped scripts via dv_mod.catalog()."
+ },
+ "decal_materials": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches the decal catalog read from the sample's paks (cache file only, screens/decal_lab.py:95); nothing is copied."
+ },
+ "decal_preview": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a scratch Decal object in the open level, takes pictures into the project and deletes only its own object."
+ },
+ "delete_objects": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "deletes level objects by name or prefix once the 'really' count matches (dry run otherwise)."
+ },
+ "diff_snapshot": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "compares a snapshot with another or with the live files and writes nothing."
+ },
+ "drs_check": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "reload=true calls IDynamicResponseSystem::ReInit in the editor, reloading the files and resetting its DRS state, so the argument switches it from reading to changing state."
+ },
+ "editor_api": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches the saved dump of the editor's Python API and calls none of its functions."
+ },
+ "editor_commands": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches a cached dump of the editor's command list."
+ },
+ "editor_notify": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "shows a new Notification Center message in the editor on every call."
+ },
+ "editor_panel": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "action open registers the pane class and opens a floating window in the editor; close closes only that window."
+ },
+ "editor_panes": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "returns the pane class names from a saved list, or from the editor when refresh=true."
+ },
+ "editor_undo": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "action undo/redo changes the editor's undo stack and the level state each call, though info only reads."
+ },
+ "engine_tests": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs the engine's whitelisted GoogleTest executables, and accept_baseline=true overwrites engine_data/engine_tests_baseline.json, so the argument switches it to writing."
+ },
+ "entity_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "serializes live component properties and compares them with the layer files."
+ },
+ "entity_class_properties": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "parses Lua entity scripts from the project/GameSDK paks and returns their Properties tables."
+ },
+ "env_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "parses .env preset files against the loader's rules, with no editor needed."
+ },
+ "env_diff": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "samples and compares two preset files."
+ },
+ "env_variables": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the engine's time-of-day variable table."
+ },
+ "execute_editor_command": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": true,
+  "why": "runs any Sandbox ICommandManager command (save, delete, etc.) via bridge.execute_command."
+ },
+ "execute_python": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": true,
+  "why": "executes arbitrary Python inside the editor interpreter; the danger-list check is bypassable with really=true."
+ },
+ "execute_python_script": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": true,
+  "why": "runs arbitrary multi-line Python in the editor (bridge.execute_python.b64); really=true bypasses the danger list."
+ },
+ "export_level": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "runs File > Export to Engine, overwriting navmesh .bai files and level.pak, and answers dialogs with their default buttons."
+ },
+ "flow_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads graph XML into a scratch graph that is neither enabled nor initialised."
+ },
+ "flow_graph_add": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "stores a flow graph as the FlowGraph child of a level entity through fg.add, replacing any existing graph (dry_run=true checks only)."
+ },
+ "flow_nodes": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the node catalog, built from scratch graphs and cached in engine_data/flow_nodes.json."
+ },
+ "frame_profile": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "switches the engine profiler on (sys_bp_frames) and writes bp_frames.xml into user/TestResults, and compare_cvars sets cvars before putting them back."
+ },
+ "gamesdk_audio": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the sample's audio.pak catalog and copies nothing."
+ },
+ "gametoken_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "validates the level's GameTokens XML offline and changes nothing."
+ },
+ "generate_terrain_height": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "replaces the open level's whole heightmap with generated noise via bridge.terrain.generate_height (deterministic for the same seed)."
+ },
+ "get_cvar": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.cvar_get, which only reads the cvar value and help text."
+ },
+ "get_entity_physics": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.entities.physics, which only reads the live physical state."
+ },
+ "get_shots": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads a finished job's status and returns its pictures, only writing a scaled jpg beside them in job_runs."
+ },
+ "goto_position": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "only sends the console 'goto' command to move the editor camera/player, a set-style reversible change."
+ },
+ "health_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "calls health.check, a one-pass read of editor, package, cache and job state (its docstring says 'Reads only')."
+ },
+ "inspect_level": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads layer files and level.pak offline (plus a read-only Python query for the current level path)."
+ },
+ "job_kinds": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "returns the static job whitelist from jobs.kinds()."
+ },
+ "job_status": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads a job record and log tail, refreshing only the job's own state file."
+ },
+ "level_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "compares level settings files and the exported level.pak with the engine's reading and, with the editor open, a live preset list; it writes nothing."
+ },
+ "level_stats": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs the editor command level.save_stats, which writes report files into the project's user/testresults folder, outside the repository's own state folders."
+ },
+ "level_validate": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs the editor's Check Level for Errors, which the docstring says does not change the level."
+ },
+ "link_area_target": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "writes the area's Entities link list through props_mod.set_properties, and replace=true discards its existing targets."
+ },
+ "lint_assets": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs asset_lint.lint over project files; its only write is its own scan cache."
+ },
+ "list_archetypes": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads Libs/EntityArchetypes XML from loose files or paks via _load_archetype_library."
+ },
+ "list_dialogs": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.dialog.list, which only reads open dialogs."
+ },
+ "list_entities": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.entities.list and pages the result; no state change."
+ },
+ "list_jobs": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "lists job records from the repository's job_runs folder."
+ },
+ "list_objects": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.object.list and a read-only Python count query, then pages the rows."
+ },
+ "list_snapshots": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "lists snapshots, and verify only re-hashes stored files."
+ },
+ "list_terrain_layers": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.terrain.list_layers, a pure listing."
+ },
+ "list_windows": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.window.list, which only lists top-level windows."
+ },
+ "load_level": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "saves the open level then replaces the editor state with another level (save_current=False discards unsaved changes)."
+ },
+ "make_music": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "starts the 'music' job, which regenerates the .ogg tracks and rewrites claude_music.xml."
+ },
+ "make_texture": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "compiles new .dds files into Assets with the engine's rc.exe and refuses to replace existing ones unless overwrite=true."
+ },
+ "mannequin_check": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "reload=true makes the running editor re-read the Mannequin files (it crashed Sandbox before), so the argument switches it from reading to changing editor state."
+ },
+ "mannequin_clips": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the procedural clip catalog, cached in engine_data/mannequin_clips.json."
+ },
+ "manual_toc": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "lists the offline manual's table of contents."
+ },
+ "material_check": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "loads materials into the editor's material manager, which the docstring says registers them in the editor library for the session; no file changes, so this is conservatively not read-only."
+ },
+ "nav_map": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "repeats the read-only connectivity query over a grid of cells."
+ },
+ "nav_reach": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "asks the engine's IsPointReachableFromPosition connectivity test; no state change."
+ },
+ "new_level": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "saves the open level first, then creates and opens a new level, and an existing name is refused; saving overwrites the open level's files."
+ },
+ "object_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "serializes live objects and compares them with the layer files."
+ },
+ "object_properties": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads a property set, but the 'set' argument overwrites object properties through props_mod.checked_set."
+ },
+ "object_types": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "lists object types from the saved catalog or the editor; it creates nothing (the catalog was built elsewhere)."
+ },
+ "outline_asset_xml": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "loads one XML asset and returns its outline via xml_outline."
+ },
+ "particle_info": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads one particle feature or modifier from the catalog."
+ },
+ "particle_search": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches the saved particle feature and modifier catalog."
+ },
+ "pbs_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "only parses .mtl files against the PBS rules."
+ },
+ "pfx_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "has the editor load the .pfx and compares its rewrite, which goes only to engine_data/pfx_scratch, leaving the original file untouched."
+ },
+ "pfx_preview": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a scratch emitter entity in the open level, moves the camera, takes screenshots, then deletes the entity."
+ },
+ "pfx_write": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "writes a new .pfx under Assets/Particles and never replaces a file unless overwrite=True."
+ },
+ "ping": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "just calls get_cvar('r_DisplayInfo'), a pure read."
+ },
+ "place_object": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a brush or entity in the open level (one undo step, level not saved) and refuses an existing name unless overwrite=true."
+ },
+ "plan_character_collider": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "is pure capsule maths in character_collider with no I/O."
+ },
+ "preview_voice": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "renders a WAV with local Piper only into job_runs/previews, never into Assets, and does not download."
+ },
+ "project_audit": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs all validators, and accept_baseline=true overwrites engine_data/audit_baseline.json."
+ },
+ "project_info": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads project settings and asks the bridge for info, writing only a scratch JSON in the temp folder."
+ },
+ "project_overview": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "inventories paks and loose folders (project_inventory) and returns text."
+ },
+ "query_knowledge": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches the local RAG jsonl corpus through rag_query and returns hits."
+ },
+ "rc_options": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the cached option list; refresh runs rc.exe /help, which only prints text, and rewrites the engine_data cache."
+ },
+ "rc_presets": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "only parses Tools/rc/rc.ini."
+ },
+ "read_asset_file": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads one text asset (loose or packed) via crypak.read_asset."
+ },
+ "read_job_log": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "returns the tail of a job log file."
+ },
+ "read_manual_page": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads a page from the offline manual copy."
+ },
+ "read_output": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "pages through saved tool-output files in job_runs/out."
+ },
+ "regenerate_navigation": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs ai.regenerate_agent_type_layer<N> via execute_editor_command, rebuilding and replacing the navmesh for an agent type."
+ },
+ "render_tour": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "sets and restores rendering cvars in the editor viewport and takes screenshots into the project for each setting."
+ },
+ "render_voices": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "starts the 'voices' job, which rewrites the .ogg files and the audio library claude_voice.xml in Assets."
+ },
+ "restore_files": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "restores snapshot files into a side folder by default, but overwrite=true replaces live project files in place."
+ },
+ "run_console_command": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": true,
+  "why": "sends any console command text to the engine (only a danger-list is refused unless really=true), so it can do anything."
+ },
+ "sample_entity_physics": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "polls bridge.entities.physics repeatedly and summarizes; reads only."
+ },
+ "save_level": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs the editor's general.save_level, overwriting the level's saved terrain, layers, vegetation and objects."
+ },
+ "schematyc_info": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "looks up one element in the saved Schematyc dump."
+ },
+ "schematyc_search": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches the saved Schematyc environment dump."
+ },
+ "search_manual": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches a saved offline copy of the manual."
+ },
+ "select_terrain_layer": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "changes only the editor's selected-layer state via CTerrainManager::SelectLayer; repeating it has no extra effect."
+ },
+ "sequence_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "loads the XML under a throw-away name in the editor and compares; temp file removed, level sequences untouched."
+ },
+ "server_info": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "only reports server state through server_support.server_info."
+ },
+ "set_ai_debug": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sets five ai_Debug* cvars with bridge.cvar_set (set-style overlay toggles)."
+ },
+ "set_cvar": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "sends bridge.cvar_set, a set-style change of a runtime console variable."
+ },
+ "set_terrain_layer_texture": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "replaces the selected terrain layer's diffuse texture via bridge.terrain.set_layer_texture."
+ },
+ "shader_info": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "parses the engine's shader scripts from shaders.pak and decodes masks without writing anything."
+ },
+ "shader_search": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "searches the parsed shader catalog."
+ },
+ "shoot_game": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "starts a 'shoot' job that gracefully closes the editor and launches the packaged game, writing screenshots into job_runs."
+ },
+ "snapshot_project": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "writes a new snapshot into the content-addressed _snapshots store outside the repo's state folders and never deletes or overwrites anything."
+ },
+ "spawn_archetype": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "creates a new EntityArchetype object in the open level through general.new_object; each call adds one."
+ },
+ "spec_group": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the sys_spec cfg groups from the engine pak."
+ },
+ "spline_points": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "replaces the points of a spline or shape object (set_spline/set_shape), and the editor may re-centre the object."
+ },
+ "start_job": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "launches a detached whitelisted job (package, tests, shader_cache, shoot...) that may close the editor and overwrite packaged output; each call starts a new job."
+ },
+ "stop_job": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "kills a job's whole process tree and the game it launched, possibly leaving the editor closed."
+ },
+ "study_gamedata": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "parses the project's data libraries (gamedata_study) and returns text only."
+ },
+ "study_level": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads layer/leveldata/pak files offline via level_study and returns text."
+ },
+ "take_screenshot": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "sends bridge.screenshot, which writes a new image file into the project (default location or the given filename)."
+ },
+ "teleport_entity": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "overwrites a named entity's world position via bridge.entities.teleport (same args give the same position)."
+ },
+ "terrain_height": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "only reads heightmap values and terrain info."
+ },
+ "terrain_hole": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "makes or fills a rectangular hole in the level's terrain through the CHeightmap::MakeHole bridge call."
+ },
+ "terrain_layers": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "action add creates a layer and action bake overwrites the terrain colour texture and exports a compiled one; list only reads."
+ },
+ "terrain_shape": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "replaces the open level's heightmap (a backup goes to engine_data/terrain_backups), and restore= overwrites it again; preview=True changes nothing."
+ },
+ "test_plan": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "runs final_packages.py --dry-run which reads files and changes nothing."
+ },
+ "texture_recipes": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "returns the static recipe table from pipeline.texture_recipes()."
+ },
+ "tool_guide": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "lists the registered tools by family."
+ },
+ "ui_check": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "with the default init_movie=True it loads the UI movie in the editor (IUIElement::Init), which changes editor state, so it is conservatively not read-only."
+ },
+ "uqs_catalog": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the UQS registrations and caches them in engine_data/uqs_catalog.json."
+ },
+ "uqs_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "validates the query; a path outside the library is checked as a temporary copy that is deleted again."
+ },
+ "use_project": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "writes (or deletes with path='') active_project.txt in the repository root, changing which project all tools use."
+ },
+ "vegetation": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "actions add, paint, clear and params create brushes, scatter instances, remove instances or change brush settings in the open level."
+ },
+ "visarea_check": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "dumps vis areas through a plugin verb and compares them with layer files; the optional probes only look up positions."
+ },
+ "visual_check": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "starts the 'visual' job, which closes the editor and launches the game, and accept=true replaces the global baseline."
+ },
+ "visual_status": {
+  "readOnlyHint": true,
+  "destructiveHint": false,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "reads the baseline manifest, job list and package freshness only."
+ },
+ "wait_for_editor": {
+  "readOnlyHint": false,
+  "destructiveHint": true,
+  "idempotentHint": true,
+  "openWorldHint": false,
+  "why": "only waits, but with CLAUDE_AUTO_RECOVER=1 it calls bridge_watchdog.recover, which starts Sandbox.exe and taskkill /F's a crashed one."
+ },
+ "write_material": {
+  "readOnlyHint": false,
+  "destructiveHint": false,
+  "idempotentHint": false,
+  "openWorldHint": false,
+  "why": "writes a new .mtl under Assets and refuses to overwrite unless overwrite=true."
+ }
+}

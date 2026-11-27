@@ -15,6 +15,7 @@ Each family section has two parts: a table of flags and side effects, then a lis
 | Closes editor | `yes`: the tool closes Sandbox.exe to run, as a graceful save-and-close (it refuses unless `allow_editor_close=true` is passed). `depends on kind`: `start_job` closes the editor only for some job kinds, see below. `no`: it does not close the editor. |
 | Launches game | `yes`: the tool starts the packaged game executable. `depends on kind`: see `start_job`. `no`: it does not. |
 | Side effects | Condensed from the review. "Unsaved" means the change is in the editor's memory until the level is saved. |
+| Hints | The MCP safety annotations the tool registers with (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`; table in `tools/tool_hints.json`, checked by `tests/test_tool_hints.py`). `read-only`: it does not modify the editor, the project or user files (its own caches and scratch output do not count). Otherwise `changes`, then `destructive` (it can delete, overwrite, discard or run arbitrary code) or `additive/reversible`, `idempotent` (repeating the same call adds nothing) and `open-world` (arbitrary code or commands). |
 | Helpers | The Python modules (and a few functions) in this repository that do the work. See [modules.md](modules.md). |
 
 `wait_for_editor`, `health_check` and `project_info` are probes: they report the state of the editor or the project and change nothing (`wait_for_editor` only starts Sandbox when `CLAUDE_AUTO_RECOVER=1`, which is off by default).
@@ -79,20 +80,20 @@ A job that closes the editor is refused while `Sandbox.exe` runs unless `allow_e
 
 Server and project state, the editor probe, the saved-output pager and the tool map.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `project_info` | optional | no | no | no | reads only; editor: queried if reachable; the file-side answer works without it | project_root, bridge_py |
-| `use_project` | no | yes | no | no | writes or deletes active_project.txt (next to project_root.py) | project_root |
-| `ping` | yes | no | no | no | none | get_cvar |
-| `health_check` | no | no | no | no | reads only; editor: probes for it; works without | health |
-| `server_info` | no | no | no | no | reads only | server_support |
-| `read_output` | no | no | no | no | reads only | server_support |
-| `tool_guide` | no | no | no | no | none | FAMILIES, FastMCP internals |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `project_info` | read-only | optional | no | no | no | reads only; editor: queried if reachable; the file-side answer works without it | project_root, bridge_py |
+| `use_project` | changes, destructive, idempotent | no | yes | no | no | writes active_project.txt in the repository root; path="" deletes it | project_root |
+| `ping` | read-only | yes | no | no | no | none | get_cvar |
+| `health_check` | read-only | no | no | no | no | reads only; editor: probes for it; works without | health |
+| `server_info` | read-only | no | no | no | no | reads only | server_support |
+| `read_output` | read-only | no | no | no | no | reads only | server_support |
+| `tool_guide` | read-only | no | no | no | no | none | FAMILIES, FastMCP internals |
 
 - `project_info() -> dict`
   WHICH PROJECT these tools work on, and which one the open editor runs. The tools (asset checks, lints, jobs, package, snapshots, catalogs ...) read and write the ACTIVE project's folder; the EDITOR-side tools talk to whatever project the open Sandbox has loaded. They are two settings: this tells both, and says when they disagree (then editor-side results describe a different project than the files). The active project is chosen by the environment variable CRYENGINE_PROJECT, else active_project.txt in the repository root, else the parent folder of the repository (the layout where the repository sits inside the project folder; see bridge/project_root.py). Change it with use_project. Also lists the projects the engine knows (projects.json).
 - `use_project(path: str) -> dict`
-  Make another CRYENGINE project the one these tools work on (a folder holding Game.cryproject, or the file itself). Writes active_project.txt in the repository root; the tool modules read it when the MCP server starts, so RESTART/RECONNECT the cryengine MCP server afterwards (the result says so). Nothing in the project is changed and the editor is not touched: the editor-side tools keep describing whatever project the open Sandbox has until the editor is reopened on this one (the engine's project list is projects.json). path='' clears it (back to the parent folder of the repository).
+  CHANGES THE SERVER'S CONFIGURATION (not read-only): makes another CRYENGINE project the one these tools work on (a folder holding Game.cryproject, or the file itself) by writing (overwriting) active_project.txt in the repository root; path='' DELETES that file (back to the parent folder of the repository). The tool modules read it when the MCP server starts, so RESTART/RECONNECT the cryengine MCP server afterwards (the result says so). Nothing inside the project is changed and the editor is not touched: the editor-side tools keep describing whatever project the open Sandbox has until the editor is reopened on this one (the engine's project list is projects.json).
 - `ping() -> dict`
   Connectivity check -- confirms the bridge is reachable and the engine is actually ticking it (i.e. you're in an active Play session), without changing any state. Reads the r_DisplayInfo cvar, which exists in every CRYENGINE project.
 - `health_check() -> dict`
@@ -108,22 +109,22 @@ Server and project state, the editor probe, the saved-output pager and the tool 
 
 Raw access to the running Sandbox editor through the bridge plugin: console, commands, Python, windows, dialogs, undo, notifications.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `run_console_command` | yes | no | no | no | Whatever the command does (changes CVars/state). Deny-list: quit/exit, bridge.window.close, bridge.execute_* of a dangerous call, unless really=true | server_support, bridge_py |
-| `execute_editor_command` | yes | no | no | no | Arbitrary editor mutation; deny-list for general.exit etc. | server_support (editor_api.denied) |
-| `execute_python` | yes | no | no | no | Arbitrary; regex deny-list | server_support |
-| `goto_position` | yes | no | no | no | Camera only | run_console_command |
-| `get_cvar` | yes | no | no | no | reads only | bridge |
-| `set_cvar` | yes | no | no | no | Changes live engine state | bridge |
-| `execute_python_script` | yes | no | no | no | Arbitrary; same deny-list | server_support |
-| `list_windows` | yes | no | no | no | reads only | bridge |
-| `list_dialogs` | yes | no | no | no | reads only | bridge |
-| `click_dialog_button` | yes | no | no | no | Real click: can discard or confirm | bridge |
-| `wait_for_editor` | no | no | no | no | only probes; with CLAUDE_AUTO_RECOVER=1 (off by default) it may start Sandbox.exe and replace a crashed one with taskkill /F via bridge_watchdog.recover | bridge_py, bridge_watchdog, health |
-| `editor_notify` | yes | no | no | no | shows a notification | editor_ux |
-| `editor_undo` | yes | no | no | no | undo/redo changes the open level | editor_ux |
-| `editor_panel` | yes | no | no | no | registers a window class and opens a window | editor_ux |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `run_console_command` | changes, destructive, open-world | yes | no | no | no | Whatever the command does (changes CVars/state). Deny-list: quit/exit, bridge.window.close, bridge.execute_* of a dangerous call, unless really=true | server_support, bridge_py |
+| `execute_editor_command` | changes, destructive, open-world | yes | no | no | no | Arbitrary editor mutation; deny-list for general.exit etc. | server_support (editor_api.denied) |
+| `execute_python` | changes, destructive, open-world | yes | no | no | no | Arbitrary; regex deny-list | server_support |
+| `goto_position` | changes, additive/reversible, idempotent | yes | no | no | no | Camera only | run_console_command |
+| `get_cvar` | read-only | yes | no | no | no | reads only | bridge |
+| `set_cvar` | changes, additive/reversible, idempotent | yes | no | no | no | Changes live engine state | bridge |
+| `execute_python_script` | changes, destructive, open-world | yes | no | no | no | Arbitrary; same deny-list | server_support |
+| `list_windows` | read-only | yes | no | no | no | reads only | bridge |
+| `list_dialogs` | read-only | yes | no | no | no | reads only | bridge |
+| `click_dialog_button` | changes, destructive | yes | no | no | no | Real click: can discard or confirm | bridge |
+| `wait_for_editor` | changes, destructive, idempotent | no | no | no | no | only probes; with CLAUDE_AUTO_RECOVER=1 (off by default) it may start Sandbox.exe and replace a crashed one with taskkill /F via bridge_watchdog.recover | bridge_py, bridge_watchdog, health |
+| `editor_notify` | changes, additive/reversible | yes | no | no | no | shows a notification | editor_ux |
+| `editor_undo` | changes, destructive | yes | no | no | no | undo/redo changes the open level | editor_ux |
+| `editor_panel` | changes, additive/reversible, idempotent | yes | no | no | no | registers a window class and opens a window | editor_ux |
 
 - `run_console_command(command: str, really: bool = False) -> str`
   Execute an arbitrary CryEngine CONSOLE command (CVars and true console commands only -- see execute_editor_command/execute_python for Sandbox's other two command registries) and return whatever it logged.
@@ -158,33 +159,33 @@ Raw access to the running Sandbox editor through the bridge plugin: console, com
 
 Read and change the open level: objects, entities, archetypes, components, navigation areas and AI paths.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `load_level` | yes | yes | no | no | SAVES the open level first (default save_current=True), then switches levels | server_support.load_level_logic, _EditorIO, world_build |
-| `list_entities` | yes | no | no | no | reads only | bridge, server_support.page |
-| `teleport_entity` | yes | no | no | no | changes the entity position (undo not verified) | bridge |
-| `list_objects` | yes | no | no | no | reads only | bridge, server_support.page |
-| `list_archetypes` | no | no | no | no | reads only; editor: reads the project asset folder from disk | crypak, project_inventory |
-| `spawn_archetype` | yes | no | no | no | Creates an object (unsaved) | crypak, python bridge |
-| `create_navigation_area` | yes | no | no | no | Creates an object; deletes it again on failure | python bridge |
-| `create_ai_path` | yes | no | no | no | Creates an object; deletes it if points are off-mesh | python bridge, bridge.shape.add_points |
-| `create_nav_seed_point` | yes | no | no | no | Creates an object | python bridge |
-| `regenerate_navigation` | yes | no | no | no | Starts a background navmesh rebuild | execute_editor_command |
-| `set_ai_debug` | yes | no | no | no | Sets 5 CVars, never restores the old values | bridge |
-| `export_level` | yes | yes | no | no | Writes level export files; answers dialogs with defaults | server_support.export_logic, _EditorIO |
-| `create_collision_wall` | yes | conditional | no | no | Creates an object, and may WRITE a .mtl into the editor's asset folder | crypak, python bridge |
-| `get_entity_physics` | yes | no | no | no | reads only | bridge |
-| `component_properties` | yes | conditional | no | no | With values: modifies the entity; with persist=true also SAVES the level | bridge, entity_check, world_build, server_support.verify_persisted |
-| `place_object` | yes | no | no | no | modifies the open level (not saved) | objects |
-| `delete_objects` | yes | no | no | no | modifies the open level (not saved) | objects |
-| `object_types` | optional | no | no | no | reads only; editor: not needed when text is given | object_props, object_catalog |
-| `create_object` | yes | no | no | no | modifies the level; a graceful close saves it | object_props |
-| `object_properties` | yes | no | no | no | modifies the level when set is given | object_props |
-| `spline_points` | yes | no | no | no | modifies the level | object_props |
-| `add_component` | yes | no | no | no | modifies the level, no undo | _send_structured, component_properties (server.py:1100) |
-| `link_area_target` | yes | no | no | no | modifies the level | object_props |
-| `flow_graph_add` | yes | no | no | no | modifies the level (dry_run available) | flow_graph, object_props |
-| `save_level` | yes | yes | no | no | writes level files | world_build |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `load_level` | changes, destructive | yes | yes | no | no | SAVES the open level first (default save_current=True), then switches levels | server_support.load_level_logic, _EditorIO, world_build |
+| `list_entities` | read-only | yes | no | no | no | reads only | bridge, server_support.page |
+| `teleport_entity` | changes, destructive, idempotent | yes | no | no | no | changes the entity position (undo not verified) | bridge |
+| `list_objects` | read-only | yes | no | no | no | reads only | bridge, server_support.page |
+| `list_archetypes` | read-only | no | no | no | no | reads only; editor: reads the project asset folder from disk | crypak, project_inventory |
+| `spawn_archetype` | changes, additive/reversible | yes | no | no | no | Creates an object (unsaved) | crypak, python bridge |
+| `create_navigation_area` | changes, additive/reversible | yes | no | no | no | Creates an object; deletes it again on failure | python bridge |
+| `create_ai_path` | changes, additive/reversible | yes | no | no | no | Creates an object; deletes it if points are off-mesh | python bridge, bridge.shape.add_points |
+| `create_nav_seed_point` | changes, additive/reversible | yes | no | no | no | Creates an object | python bridge |
+| `regenerate_navigation` | changes, destructive, idempotent | yes | no | no | no | Starts a background navmesh rebuild | execute_editor_command |
+| `set_ai_debug` | changes, additive/reversible, idempotent | yes | no | no | no | Sets 5 CVars, never restores the old values | bridge |
+| `export_level` | changes, destructive | yes | yes | no | no | Writes level export files; answers dialogs with defaults | server_support.export_logic, _EditorIO |
+| `create_collision_wall` | changes, additive/reversible | yes | conditional | no | no | Creates an object, and may WRITE a .mtl into the editor's asset folder | crypak, python bridge |
+| `get_entity_physics` | read-only | yes | no | no | no | reads only | bridge |
+| `component_properties` | changes, destructive, idempotent | yes | conditional | no | no | With values: modifies the entity; with persist=true also SAVES the level | bridge, entity_check, world_build, server_support.verify_persisted |
+| `place_object` | changes, additive/reversible | yes | no | no | no | modifies the open level (not saved) | objects |
+| `delete_objects` | changes, destructive | yes | no | no | no | modifies the open level (not saved) | objects |
+| `object_types` | read-only | optional | no | no | no | reads only; editor: not needed when text is given | object_props, object_catalog |
+| `create_object` | changes, additive/reversible | yes | no | no | no | modifies the level; a graceful close saves it | object_props |
+| `object_properties` | changes, destructive, idempotent | yes | no | no | no | modifies the level when set is given | object_props |
+| `spline_points` | changes, destructive, idempotent | yes | no | no | no | modifies the level | object_props |
+| `add_component` | changes, additive/reversible | yes | no | no | no | modifies the level, no undo | _send_structured, component_properties (server.py:1100) |
+| `link_area_target` | changes, destructive, idempotent | yes | no | no | no | modifies the level | object_props |
+| `flow_graph_add` | changes, destructive, idempotent | yes | no | no | no | modifies the level (dry_run available) | flow_graph, object_props |
+| `save_level` | changes, destructive, idempotent | yes | yes | no | no | writes level files | world_build |
 
 - `load_level(level_name: str, save_current: bool = True) -> dict`
   Load a level by name via Sandbox's asset system (asset.edit), the supported way to open a level from outside the editor UI -- console's `map <level>` is unconditionally refused while running inside the editor (CCryAction::MapCmd's gEnv->IsEditor() guard). The level that is open is SAVED first (save_current=True): leaving a modified level opens a modal 'Save Level?' prompt that blocks the bridge. If that save FAILS the level is not left (the answer says save_failed); save_current=False skips the save and discards unsaved changes. It WAITS until the level is the open one (up to 3 minutes) and returns {ok, level, seconds, n_warnings, ...} (n_warnings = warning lines the load logged); an open dialog is reported with `dialog_open` and what to click, never waited out. A level that does not exist is refused with the list of the ones that do.
@@ -241,18 +242,18 @@ Read and change the open level: objects, entities, archetypes, components, navig
 
 Create a level and shape terrain, terrain layers and vegetation.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `generate_terrain_height` | yes | no | no | no | DESTROYS the current heightmap (in memory, saved on next save) | bridge |
-| `set_terrain_layer_texture` | yes | no | no | no | Modifies the layer | bridge |
-| `list_terrain_layers` | yes | no | no | no | reads only | bridge |
-| `select_terrain_layer` | yes | no | no | no | Editor selection state only | bridge |
-| `terrain_hole` | yes | no | no | no | modifies the level | world_build |
-| `new_level` | yes | yes | no | no | SAVES the open level, creates level files, switches the editor | world_build |
-| `terrain_shape` | yes | yes | no | no | modifies the open terrain in memory; writes a backup to engine_data/terrain_backups | world_build |
-| `terrain_height` | yes | no | no | no | reads only | world_build |
-| `terrain_layers` | yes | conditional | no | no | add creates a layer; bake repaints and exports the colour texture | world_build |
-| `vegetation` | yes | no | no | no | modifies the open level | world_build |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `generate_terrain_height` | changes, destructive, idempotent | yes | no | no | no | DESTROYS the current heightmap (in memory, saved on next save) | bridge |
+| `set_terrain_layer_texture` | changes, destructive, idempotent | yes | no | no | no | Modifies the layer | bridge |
+| `list_terrain_layers` | read-only | yes | no | no | no | reads only | bridge |
+| `select_terrain_layer` | changes, additive/reversible, idempotent | yes | no | no | no | Editor selection state only | bridge |
+| `terrain_hole` | changes, destructive, idempotent | yes | no | no | no | modifies the level | world_build |
+| `new_level` | changes, destructive | yes | yes | no | no | SAVES the open level, creates level files, switches the editor | world_build |
+| `terrain_shape` | changes, destructive | yes | yes | no | no | modifies the open terrain in memory; writes a backup to engine_data/terrain_backups | world_build |
+| `terrain_height` | read-only | yes | no | no | no | reads only | world_build |
+| `terrain_layers` | changes, destructive | yes | conditional | no | no | add creates a layer; bake repaints and exports the colour texture | world_build |
+| `vegetation` | changes, destructive | yes | no | no | no | modifies the open level | world_build |
 
 - `generate_terrain_height(passes: int = 4, frequency: float = 3.0, frequency_step: float = 1.7, fade: float = 0.8, cover: int = 128, seed: int = 17, sharpness: float = 0.995, smoothness: int = 1) -> dict`
   Replace the current (flat) heightmap with real fractal-noise height variation -- the same generator as Sandbox's "Generate Terrain" dialog (CHeightmap::GenerateTerrain). All args are optional; defaults are a moderate, natural-looking setting. Valid ranges: passes 1-10, frequency 1.1-10.0, frequency_step 1.0-2.5, fade 0.1-2.0, cover 0-255, seed 0-32, sharpness 0.990-0.999, smoothness(blur) 0-3. Width/height are taken from the heightmap's own current resolution. This REPLACES the heightmap of the open level (nothing is saved until save_level; snapshot_project first, editor_undo can revert it); values outside the ranges are refused.
@@ -279,18 +280,18 @@ Create a level and shape terrain, terrain layers and vegetation.
 
 Create and inspect meshes, materials, textures, particles and asset metadata.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `read_asset_file` | no | no | no | no | reads only; editor: reads the project asset folder from disk | crypak |
-| `texture_recipes` | no | no | no | no | reads only | pipeline |
-| `make_texture` | no | yes | no | no | writes files (refuses to replace unless overwrite) | pipeline |
-| `write_material` | no | yes | no | no | writes files (overwrite-gated) | pipeline |
-| `build_mesh` | no | yes | no | no | writes files (overwrite-gated) | pipeline |
-| `asset_info` | no | no | no | no | reads only | asset_catalog |
-| `asset_report` | no | no | no | no | reads only | asset_catalog |
-| `asset_metadata` | no | conditional | no | no | writes files (new files only; dry run by default) | asset_meta |
-| `pfx_write` | yes | yes | no | no | writes project files; overwrite=true replaces | pfx_author, particle_catalog |
-| `rc_presets` | no | no | no | no | reads only | rc_catalog |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `read_asset_file` | read-only | no | no | no | no | reads only; editor: reads the project asset folder from disk | crypak |
+| `texture_recipes` | read-only | no | no | no | no | reads only | pipeline |
+| `make_texture` | changes, additive/reversible | no | yes | no | no | writes files (refuses to replace unless overwrite) | pipeline |
+| `write_material` | changes, additive/reversible | no | yes | no | no | writes files (overwrite-gated) | pipeline |
+| `build_mesh` | changes, additive/reversible | no | yes | no | no | writes files (overwrite-gated) | pipeline |
+| `asset_info` | read-only | no | no | no | no | reads only | asset_catalog |
+| `asset_report` | read-only | no | no | no | no | reads only | asset_catalog |
+| `asset_metadata` | changes, additive/reversible, idempotent | no | conditional | no | no | writes files (new files only; dry run by default) | asset_meta |
+| `pfx_write` | changes, additive/reversible | yes | yes | no | no | writes project files; overwrite=true replaces | pfx_author, particle_catalog |
+| `rc_presets` | read-only | no | no | no | no | reads only | rc_catalog |
 
 - `read_asset_file(path: str, max_chars: int = 20000) -> str`
   Read a text asset of the loaded project by game path, loose or packed, e.g. "Scripts/AI/Navigation.xml", "Scripts/AI/Factions.xml", "Scripts/AI/BehaviorTrees/SDK_Grunt_03.xml", "Libs/EquipmentPacks/AI_Rifle.xml".
@@ -317,14 +318,14 @@ Create and inspect meshes, materials, textures, particles and asset metadata.
 
 Voice, music and audio-trigger tools. `preview_voice`, `render_voices` and `make_music` are tied to the Ashvale example project.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `preview_voice` | no | yes | no | no | writes files (scratch only) | pipeline |
-| `render_voices` | no | yes | no | no | runs a job; writes .ogg and the audio library into Assets | start_job (jobs) |
-| `make_music` | no | yes | no | no | runs a job; writes .ogg and claude_music.xml | start_job (jobs) |
-| `audio_report` | no | no | no | no | reads only | audio_report |
-| `audio_triggers` | no | no | no | no | reads only | ace_catalog |
-| `gamesdk_audio` | no | conditional | no | no | reads the pak; refresh rebuilds the cache | gamesdk_audio |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `preview_voice` | read-only | no | yes | no | no | writes files (scratch only) | pipeline |
+| `render_voices` | changes, destructive | no | yes | no | no | runs a job; writes .ogg and the audio library into Assets | start_job (jobs) |
+| `make_music` | changes, destructive | no | yes | no | no | runs a job; writes .ogg and claude_music.xml | start_job (jobs) |
+| `audio_report` | read-only | no | no | no | no | reads only | audio_report |
+| `audio_triggers` | read-only | no | no | no | no | reads only | ace_catalog |
+| `gamesdk_audio` | read-only | no | conditional | no | no | reads the pak; refresh rebuilds the cache | gamesdk_audio |
 
 - `preview_voice(text: str, voice: str = 'north', length_scale: float = 1.0) -> dict`
   (Ashvale example pipeline: the voices alan / north / alba are Ashvale's.) Render one line with the offline neural voice (Piper) into a scratch WAV (not into Assets) so the user can hear a voice or wording (an AI agent cannot). voice: alan | north | alba. length_scale > 1 is slower. If Piper is not installed this says so and what installing it would download (22 MB + 63 MB per voice): installing is a download, so ask the user first, naming the files and sizes.
@@ -343,14 +344,14 @@ Voice, music and audio-trigger tools. `preview_voice`, `render_voices` and `make
 
 Animation, Mannequin and character-physics checks.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `sample_entity_physics` | yes | no | no | no | reads only (blocks a worker for samples*interval) | bridge |
-| `mannequin_check` | yes | no | no | no | none; reload=true refused without confirm_reload | mannequin_check |
-| `mannequin_clips` | cache | cache | no | no | writes the cache engine_data/mannequin_clips.json; editor: only the first run, which writes the cache | mannequin_check |
-| `character_check` | yes | no | no | no | none (created and released) | character_check |
-| `anim_check` | yes | no | no | no | none | anim_check |
-| `anim_sample` | yes | no | no | no | none | anim_sample |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `sample_entity_physics` | read-only | yes | no | no | no | reads only (blocks a worker for samples*interval) | bridge |
+| `mannequin_check` | changes, destructive | yes | no | no | no | none; reload=true refused without confirm_reload | mannequin_check |
+| `mannequin_clips` | read-only | cache | cache | no | no | writes the cache engine_data/mannequin_clips.json; editor: only the first run, which writes the cache | mannequin_check |
+| `character_check` | read-only | yes | no | no | no | none (created and released) | character_check |
+| `anim_check` | read-only | yes | no | no | no | none | anim_check |
+| `anim_sample` | read-only | yes | no | no | no | none | anim_sample |
 
 - `sample_entity_physics(name: str, samples: int = 20, interval_s: float = 0.1) -> dict`
   Poll get_entity_physics repeatedly and summarise it: position/velocity per sample, how often it was flying or stuck, speed min/max, height changes. Use it to turn "the character stutters / slides / gets stuck" into numbers. Keep samples*interval short (a few seconds); each sample is a round trip through the editor main thread.
@@ -369,18 +370,18 @@ Animation, Mannequin and character-physics checks.
 
 Pictures of the editor viewport or of a packaged game, and picture comparison. `visual_check` and the fixed view lists it uses are tied to the Ashvale example project.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `take_screenshot` | yes | yes | no | no | Writes an image file (may overwrite an existing one) | bridge |
-| `shoot_game` | no | yes | yes | yes | closes the editor; writes job_runs/<id>_shots and _s.jpg files | health, jobs, ffmpeg via jobs.run |
-| `get_shots` | no | yes | no | no | writes _s.jpg next to the PNGs | jobs |
-| `compare_shots` | no | yes | no | no | writes a difference picture and _s.jpg | shot_compare |
-| `debug_view` | yes | yes | no | no | temporarily sets cvars; writes pictures | debug_views |
-| `visual_check` | no | yes | yes | yes | closes the editor; accept=true replaces the baseline; writes job_runs | jobs, shot_compare |
-| `visual_status` | no | no | no | no | reads only | shot_compare, jobs, health |
-| `pfx_preview` | yes | yes | no | no | creates then deletes a scratch entity; writes pictures | pfx_author |
-| `render_tour` | yes | yes | no | no | changes then restores cvars; pictures | render_tour |
-| `decal_preview` | yes | yes | no | no | creates then deletes a scratch object; pictures | decal_lab |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `take_screenshot` | changes, additive/reversible | yes | yes | no | no | Writes an image file (may overwrite an existing one) | bridge |
+| `shoot_game` | changes, destructive | no | yes | yes | yes | closes the editor; writes job_runs/<id>_shots and _s.jpg files | health, jobs, ffmpeg via jobs.run |
+| `get_shots` | read-only | no | yes | no | no | writes _s.jpg next to the PNGs | jobs |
+| `compare_shots` | read-only | no | yes | no | no | writes a difference picture and _s.jpg | shot_compare |
+| `debug_view` | changes, additive/reversible | yes | yes | no | no | temporarily sets cvars; writes pictures | debug_views |
+| `visual_check` | changes, destructive | no | yes | yes | yes | closes the editor; accept=true replaces the baseline; writes job_runs | jobs, shot_compare |
+| `visual_status` | read-only | no | no | no | no | reads only | shot_compare, jobs, health |
+| `pfx_preview` | changes, additive/reversible | yes | yes | no | no | creates then deletes a scratch entity; writes pictures | pfx_author |
+| `render_tour` | changes, additive/reversible | yes | yes | no | no | changes then restores cvars; pictures | render_tour |
+| `decal_preview` | changes, additive/reversible | yes | yes | no | no | creates then deletes a scratch object; pictures | decal_lab |
 
 - `take_screenshot(filename: str = '') -> dict`
   Take a screenshot via the engine's renderer (IRenderer::ScreenShot). Pass a filename to control where it's saved; leave it blank to let the engine pick its own default location and name.
@@ -407,16 +408,16 @@ Pictures of the editor viewport or of a packaged game, and picture comparison. `
 
 Detached, whitelisted background jobs (package, tests, build) and the engine's own unit tests.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `job_kinds` | no | no | no | no | reads only | jobs |
-| `test_plan` | no | no | no | no | reads only | jobs |
-| `start_job` | no | yes | depends on kind | depends on kind | runs a job; closes the editor for package/tests/shader_cache/shoot/visual/cvar_probe, gated by allow_editor_close | jobs |
-| `job_status` | no | no | no | no | reads only | jobs |
-| `read_job_log` | no | no | no | no | reads only | jobs |
-| `list_jobs` | no | no | no | no | reads only | jobs |
-| `stop_job` | no | no | no | no | kills the job's processes; a job that had closed the editor leaves it closed | jobs |
-| `engine_tests` | no | conditional | no | no | runs a whitelisted exe; accept_baseline writes engine_data/engine_tests_baseline.json | engine_tests |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `job_kinds` | read-only | no | no | no | no | reads only | jobs |
+| `test_plan` | read-only | no | no | no | no | reads only | jobs |
+| `start_job` | changes, destructive | no | yes | depends on kind | depends on kind | runs a job; closes the editor for package/tests/shader_cache/shoot/visual/cvar_probe, gated by allow_editor_close | jobs |
+| `job_status` | read-only | no | no | no | no | reads only | jobs |
+| `read_job_log` | read-only | no | no | no | no | reads only | jobs |
+| `list_jobs` | read-only | no | no | no | no | reads only | jobs |
+| `stop_job` | changes, destructive, idempotent | no | no | no | no | kills the job's processes; a job that had closed the editor leaves it closed | jobs |
+| `engine_tests` | changes, destructive, idempotent | no | conditional | no | no | runs a whitelisted exe; accept_baseline writes engine_data/engine_tests_baseline.json | engine_tests |
 
 - `job_kinds() -> list`
   The kinds of long job start_job can run (tests, package, build_game, shader_cache, shoot, visual, cvar_probe, ci, editor_suite, voices, music, textures, selftest), each with its parameters and whether it closes the editor / launches the game / needs the machine to itself. Jobs are a fixed whitelist of this project's scripts.
@@ -439,12 +440,12 @@ Detached, whitelisted background jobs (package, tests, build) and the engine's o
 
 Project snapshots and restore, for use before bulk changes.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `snapshot_project` | no | yes | no | no | writes files (snapshot store in _snapshots next to the project, or CRYENGINE_SNAPSHOT_DIR; the first snapshot copies the whole project) | snapshot |
-| `list_snapshots` | no | no | no | no | reads only | snapshot |
-| `diff_snapshot` | no | no | no | no | reads only | snapshot |
-| `restore_files` | no | yes | no | no | writes files (overwrite=true replaces live files, after a before_restore snapshot) | snapshot, jobs |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `snapshot_project` | changes, additive/reversible | no | yes | no | no | writes files (snapshot store in _snapshots next to the project, or CRYENGINE_SNAPSHOT_DIR; the first snapshot copies the whole project) | snapshot |
+| `list_snapshots` | read-only | no | no | no | no | reads only | snapshot |
+| `diff_snapshot` | read-only | no | no | no | no | reads only | snapshot |
+| `restore_files` | changes, destructive, idempotent | no | yes | no | no | writes files (overwrite=true replaces live files, after a before_restore snapshot) | snapshot, jobs |
 
 - `snapshot_project(label: str = '', note: str = '', full: bool = False) -> dict`
   Back up the active project (Assets, Code, config) into a content-addressed store in _snapshots next to the project folder (override with CRYENGINE_SNAPSHOT_DIR). Opt-in extras can add the plugin source, the engine repository's git diff and a Claude memory folder (private notes: do not share such a snapshot). Incremental: each distinct file content is stored once, so a snapshot after a small change stores only what changed. Take one BEFORE anything that deletes, overwrites or rebuilds in bulk (a prefix delete, a regenerate, a restore, a refactor); a project under git does not need it. Build output, CI/job runs, generated solutions, logs and editor .bak files are left out (regenerable). The store is on the SAME disk as the project: it protects against mistakes, not a failed drive (copy it elsewhere, or restore '**' to a folder on another drive). Nothing ever deletes a snapshot. Files the editor holds locked are listed as skipped; files that changed while read as unstable (take it again with the editor idle). full=true re-hashes every file (the fast path trusts size + modification time).
@@ -459,32 +460,32 @@ Project snapshots and restore, for use before bulk changes.
 
 Check project data by loading it through the engine's own loaders.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `lint_assets` | no | no | no | no | reads only | asset_lint |
-| `gametoken_check` | no | no | no | no | reads only | gametoken_check |
-| `pfx_check` | yes | yes | no | no | writes the engine's rewrite to engine_data/pfx_scratch | particle_catalog |
-| `sequence_check` | yes | no | no | no | throw-away sequence only | sequence_check |
-| `nav_reach` | yes | no | no | no | reads only | nav_check |
-| `nav_map` | yes | no | no | no | reads only | nav_check |
-| `bt_check` | yes | no | no | no | none | bt_check |
-| `uqs_check` | yes | no | no | no | none; a file path is checked as a temporary registered copy | uqs_check |
-| `level_stats` | yes | yes | no | no | the engine writes user/testresults/<level>.xml and depends_<level>.xml | level_stats |
-| `level_validate` | yes | no | no | no | none | level_stats |
-| `material_check` | yes | no | no | no | registers materials in the editor session; no file changes | material_check |
-| `flow_check` | yes | no | no | no | scratch graph only | flow_check |
-| `cryproject_check` | yes | no | no | no | none | cryproject_check |
-| `drs_check` | yes | no | no | no | reload=true runs the DRS ReInit | drs_check |
-| `ui_check` | yes | no | no | no | init_movie loads the movie in the editor | ui_check |
-| `level_check` | optional | no | no | no | reads only; editor: optional (reads files; the review did not record which parts use the editor) | level_check |
-| `frame_profile` | yes | yes | no | no | sets sys_bp and ed_keepEditorActive, writes bp_frames.xml, restores; compare_cvars sets and restores cvars | frame_profile |
-| `visarea_check` | optional | no | no | no | reads only; editor: only the probes need it | visarea_check |
-| `object_check` | yes | no | no | no | none | object_check |
-| `entity_check` | yes | no | no | no | none | entity_check |
-| `pbs_check` | no | no | no | no | reads only | pbs_check |
-| `project_audit` | optional | conditional | no | no | accept_baseline writes audit_baseline.json; editor: optional (the review did not record which validators use the editor) | project_audit |
-| `env_check` | no | no | no | no | reads only | env_check |
-| `env_diff` | no | no | no | no | reads only | env_check |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `lint_assets` | read-only | no | no | no | no | reads only | asset_lint |
+| `gametoken_check` | read-only | no | no | no | no | reads only | gametoken_check |
+| `pfx_check` | read-only | yes | yes | no | no | writes the engine's rewrite to engine_data/pfx_scratch | particle_catalog |
+| `sequence_check` | read-only | yes | no | no | no | throw-away sequence only | sequence_check |
+| `nav_reach` | read-only | yes | no | no | no | reads only | nav_check |
+| `nav_map` | read-only | yes | no | no | no | reads only | nav_check |
+| `bt_check` | read-only | yes | no | no | no | none | bt_check |
+| `uqs_check` | read-only | yes | no | no | no | none; a file path is checked as a temporary registered copy | uqs_check |
+| `level_stats` | changes, additive/reversible, idempotent | yes | yes | no | no | the engine writes user/testresults/<level>.xml and depends_<level>.xml | level_stats |
+| `level_validate` | read-only | yes | no | no | no | none | level_stats |
+| `material_check` | changes, additive/reversible, idempotent | yes | no | no | no | registers materials in the editor session; no file changes | material_check |
+| `flow_check` | read-only | yes | no | no | no | scratch graph only | flow_check |
+| `cryproject_check` | read-only | yes | no | no | no | none | cryproject_check |
+| `drs_check` | changes, destructive | yes | no | no | no | reload=true runs the DRS ReInit | drs_check |
+| `ui_check` | changes, additive/reversible, idempotent | yes | no | no | no | init_movie loads the movie in the editor | ui_check |
+| `level_check` | read-only | optional | no | no | no | reads only; editor: optional (reads files; the review did not record which parts use the editor) | level_check |
+| `frame_profile` | changes, additive/reversible, idempotent | yes | yes | no | no | sets sys_bp and ed_keepEditorActive, writes bp_frames.xml, restores; compare_cvars sets and restores cvars | frame_profile |
+| `visarea_check` | read-only | optional | no | no | no | reads only; editor: only the probes need it | visarea_check |
+| `object_check` | read-only | yes | no | no | no | none | object_check |
+| `entity_check` | read-only | yes | no | no | no | none | entity_check |
+| `pbs_check` | read-only | no | no | no | no | reads only | pbs_check |
+| `project_audit` | changes, destructive, idempotent | optional | conditional | no | no | accept_baseline writes audit_baseline.json; editor: optional (the review did not record which validators use the editor) | project_audit |
+| `env_check` | read-only | no | no | no | no | reads only | env_check |
+| `env_diff` | read-only | no | no | no | no | reads only | env_check |
 
 - `lint_assets(scope: list[str] | None = None, max_findings: int = 60) -> dict`
   Check the project's loose assets for the mistakes that have cost this project days, in about a second, without the editor. scope: any of meshes, materials, textures, audio, level, xml, shaders, animations (default all). Newer codes: L013 (info) meshes of 1,000+ triangles with no LOD, L014 a layer places a mesh whose path contains '_lod' (the engine refuses it), L015 a Mannequin .adb names an animation that does not exist, L016 an .adb fragment its FragDef does not declare, L017 a material's SurfaceType that Libs/MaterialEffects/SurfaceTypes.xml does not define (the engine falls back to mat_default: mat_flesh on 36 materials, mat_rock on 10, mat_cloth, mat_glass, mat_dirt). Findings carry a code: L001 a .cgf names a material that does not exist (renders flat grey), L002 a mesh uses a sub-material index the .mtl lacks, L003 a .mtl names a missing texture, L004 an XML does not parse (a '--' inside a comment: RC skips it and the packager ships a STALE copy), L005 parallax/offset-bump flags without a Heightmap slot (or the reverse), L006 a texture in the wrong format (_displ must be BC4, _ddna BC5) or not a power of two, L007 a .wav/.mp3 under audio/ (never packaged: use .ogg), L008 an audio event naming a missing sample, L010 a level layer naming a missing mesh/material, L011 the shader cache is older than a material or texture (regenerate it, then run the shader tour). Returns {ok, errors, warnings, checked: {what: how many}, findings: [{severity, code, path, message, fix}]}. A clean result lists how many files and references it actually examined: a zero with nothing examined means nothing.
@@ -539,30 +540,30 @@ Check project data by loading it through the engine's own loaders.
 
 Searchable reference: the offline manual, console variables, editor API, Schematyc, shaders, behaviour trees, UQS, Flow nodes, particle features, editor commands.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `debug_views` | no | no | no | no | reads only | debug_views |
-| `search_manual` | no | no | no | no | reads only; needs a saved offline copy of the manual (not shipped; set CRYENGINE_DOCS, see catalogs/scrape_cryengine_docs.py) | manual |
-| `read_manual_page` | no | no | no | no | reads only; needs a saved offline copy of the manual (not shipped; set CRYENGINE_DOCS, see catalogs/scrape_cryengine_docs.py) | manual |
-| `manual_toc` | no | no | no | no | reads only; needs a saved offline copy of the manual (not shipped; set CRYENGINE_DOCS, see catalogs/scrape_cryengine_docs.py) | manual |
-| `cvar_search` | no | no | no | no | reads only | cvar_catalog |
-| `cvar_info` | no | no | no | no | reads only | cvar_catalog |
-| `spec_group` | no | no | no | no | reads only | cvar_catalog |
-| `editor_api` | no | no | no | no | reads only | editor_api |
-| `editor_panes` | optional | no | no | no | reads only; editor: saved list without the editor; refresh asks the editor | editor_api |
-| `schematyc_search` | cache | no | no | no | answers from engine_data/schematyc_env.json; the file is not shipped: run python catalogs/schematyc_catalog.py --capture once with the editor open | schematyc_catalog |
-| `schematyc_info` | cache | no | no | no | answers from engine_data/schematyc_env.json; the file is not shipped: run python catalogs/schematyc_catalog.py --capture once with the editor open | schematyc_catalog |
-| `shader_info` | no | no | no | no | reads only | shader_catalog |
-| `shader_search` | no | no | no | no | reads only | shader_catalog |
-| `particle_search` | cache | not verified | no | no | reads only; editor: answers from a saved cache; the first read may need the editor (not verified) | particle_catalog |
-| `particle_info` | cache | not verified | no | no | reads only; editor: as particle_search | particle_catalog |
-| `editor_commands` | cache | not verified | no | no | reads only; editor: answers from a saved dump (not verified how it is first made) | editor_commands |
-| `bt_nodes` | cache | cache | no | no | writes the cache; refresh asks the editor; editor: answers from a saved cache; refresh asks the editor | bt_check |
-| `uqs_catalog` | cache | cache | no | no | writes the cache; engine_data/uqs_catalog.json is not shipped: it is captured once with the editor open; editor: answers from a saved cache | uqs_check |
-| `rc_options` | no | conditional | no | no | refresh runs rc.exe /help and rewrites the cache; editor: not needed; refresh runs rc.exe | rc_catalog |
-| `flow_nodes` | cache | cache | no | no | writes the cache; editor: answers from a saved cache | flow_check |
-| `decal_materials` | no | not verified | no | no | reads the pak; may build a cache (not verified) | decal_lab |
-| `env_variables` | no | no | no | no | reads only | env_check |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `debug_views` | read-only | no | no | no | no | reads only | debug_views |
+| `search_manual` | read-only | no | no | no | no | reads only; needs a saved offline copy of the manual (not shipped; set CRYENGINE_DOCS, see catalogs/scrape_cryengine_docs.py) | manual |
+| `read_manual_page` | read-only | no | no | no | no | reads only; needs a saved offline copy of the manual (not shipped; set CRYENGINE_DOCS, see catalogs/scrape_cryengine_docs.py) | manual |
+| `manual_toc` | read-only | no | no | no | no | reads only; needs a saved offline copy of the manual (not shipped; set CRYENGINE_DOCS, see catalogs/scrape_cryengine_docs.py) | manual |
+| `cvar_search` | read-only | no | no | no | no | reads only | cvar_catalog |
+| `cvar_info` | read-only | no | no | no | no | reads only | cvar_catalog |
+| `spec_group` | read-only | no | no | no | no | reads only | cvar_catalog |
+| `editor_api` | read-only | no | no | no | no | reads only | editor_api |
+| `editor_panes` | read-only | optional | no | no | no | reads only; editor: saved list without the editor; refresh asks the editor | editor_api |
+| `schematyc_search` | read-only | cache | no | no | no | answers from engine_data/schematyc_env.json; the file is not shipped: run python catalogs/schematyc_catalog.py --capture once with the editor open | schematyc_catalog |
+| `schematyc_info` | read-only | cache | no | no | no | answers from engine_data/schematyc_env.json; the file is not shipped: run python catalogs/schematyc_catalog.py --capture once with the editor open | schematyc_catalog |
+| `shader_info` | read-only | no | no | no | no | reads only | shader_catalog |
+| `shader_search` | read-only | no | no | no | no | reads only | shader_catalog |
+| `particle_search` | read-only | cache | not verified | no | no | reads only; editor: answers from a saved cache; the first read may need the editor (not verified) | particle_catalog |
+| `particle_info` | read-only | cache | not verified | no | no | reads only; editor: as particle_search | particle_catalog |
+| `editor_commands` | read-only | cache | not verified | no | no | reads only; editor: answers from a saved dump (not verified how it is first made) | editor_commands |
+| `bt_nodes` | read-only | cache | cache | no | no | writes the cache; refresh asks the editor; editor: answers from a saved cache; refresh asks the editor | bt_check |
+| `uqs_catalog` | read-only | cache | cache | no | no | writes the cache; engine_data/uqs_catalog.json is not shipped: it is captured once with the editor open; editor: answers from a saved cache | uqs_check |
+| `rc_options` | read-only | no | conditional | no | no | refresh runs rc.exe /help and rewrites the cache; editor: not needed; refresh runs rc.exe | rc_catalog |
+| `flow_nodes` | read-only | cache | cache | no | no | writes the cache; editor: answers from a saved cache | flow_check |
+| `decal_materials` | read-only | no | not verified | no | no | reads the pak; may build a cache (not verified) | decal_lab |
+| `env_variables` | read-only | no | no | no | no | reads only | env_check |
 
 - `debug_views(group: str = '') -> dict`
   The engine's own debug views, read from the scripts it ships with the editor (Editor/Scripts/viewmodes.py, environmentmodes.py, DebugViews/debug_views.py) and checked against the console variables' help: render modes (r_DebugGBuffer 1-9: normals, smoothness, reflectance, albedo, lighting model, translucency, sun self-shadowing, subsurface scattering, specular validation; wireframe, collision shapes, vertex normals, tangents, texel density at 256/512/1024 per metre, LOD index), environment toggles (without fog, clouds, sun, sky, shadows, vegetation, particles, decals, terrain, water ...), engine statistics (r_stats), AI (ai_DebugDraw), art (e_DebugDraw: texture memory, materials, physics triangles, LOD). Each entry says which variable to set to what; `notes` flags where the engine's own script is stale (its screens/debug_views.py names r_DebugGBuffer values wrongly: 5 'Translucency' is really 'Lighting model'; some variables it names do not exist). Look at one with debug_view. group: 'render', 'environment' or 'debug_views'.
@@ -613,16 +614,16 @@ Searchable reference: the offline manual, console variables, editor API, Schemat
 
 Read-only inspection of a project's levels, game data and XML, plus the bundled knowledge corpus.
 
-| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
-|---|---|---|---|---|---|---|
-| `inspect_level` | optional | no | no | no | reads only; editor: only to find the open level when level_dir is empty | level_inventory |
-| `study_level` | optional | no | no | no | reads only; editor: only to find the open level when level_dir is empty | level_study |
-| `study_gamedata` | no | no | no | no | reads only; editor: reads the project asset folder from disk | gamedata_study, level_study |
-| `entity_class_properties` | no | no | no | no | reads only; editor: reads the project asset folder from disk | gamedata_study |
-| `project_overview` | no | no | no | no | reads only; editor: reads the project asset folder from disk | project_inventory |
-| `outline_asset_xml` | no | no | no | no | reads only; editor: reads the project asset folder from disk | xml_outline |
-| `plan_character_collider` | no | no | no | no | none | character_collider |
-| `query_knowledge` | no | no | no | no | reads only | rag_query |
+| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |
+|---|---|---|---|---|---|---|---|
+| `inspect_level` | read-only | optional | no | no | no | reads only; editor: only to find the open level when level_dir is empty | level_inventory |
+| `study_level` | read-only | optional | no | no | no | reads only; editor: only to find the open level when level_dir is empty | level_study |
+| `study_gamedata` | read-only | no | no | no | no | reads only; editor: reads the project asset folder from disk | gamedata_study, level_study |
+| `entity_class_properties` | read-only | no | no | no | no | reads only; editor: reads the project asset folder from disk | gamedata_study |
+| `project_overview` | read-only | no | no | no | no | reads only; editor: reads the project asset folder from disk | project_inventory |
+| `outline_asset_xml` | read-only | no | no | no | no | reads only; editor: reads the project asset folder from disk | xml_outline |
+| `plan_character_collider` | read-only | no | no | no | no | none | character_collider |
+| `query_knowledge` | read-only | no | no | no | no | reads only | rag_query |
 
 - `inspect_level(level_dir: str = '', nav_points: bool = False) -> str`
   Offline inventory of a level from its layer files and level.pak: object types per layer, AI characters (archetype, faction, behavior tree, equipment), navigation areas (inclusion/exclusion, floor, height, bbox), seed points, cover surfaces, smart-object classes, and whether a navmesh was ever exported. No object cap, works on any project -- use it to study a finished level (e.g. GameSDK woodland) before building one like it. level_dir defaults to the level currently open in Sandbox.

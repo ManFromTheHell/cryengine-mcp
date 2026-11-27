@@ -91,6 +91,19 @@ schtasks /Query /TN ClaudeBridgeCycle
 
 A task that does not exist makes the query report an error. To remove one, `schtasks /Delete /TN <name> /F`; for the watchdog, `python bridge/bridge_watchdog.py --uninstall` does the same. Removing the watchdog task also disables the first step of auto-recovery (it then launches Sandbox directly, if `CLAUDE_AUTO_RECOVER=1`). Check what a task runs before keeping it: `schtasks /Query /TN <name> /V /FO LIST` shows the command line (the "Task To Run" field).
 
+## 6a. Tool hints for clients
+
+Every tool registers with the four MCP annotations, read from `tools/tool_hints.json` when the server starts (an older `mcp` package without annotations simply registers the tools without them):
+
+| Hint | Meaning here |
+|---|---|
+| `readOnlyHint` | The tool does not modify the editor, the project or user files. Its own caches and scratch output (`engine_data/`, `job_runs/`, temp files) do not count. |
+| `destructiveHint` | Only for tools that are not read-only: it can delete, overwrite, discard or irreversibly change something, close the editor, or run arbitrary code. |
+| `idempotentHint` | Repeating the same call adds nothing (set-style operations); create, place, start and click are not idempotent. |
+| `openWorldHint` | `true` only for the four arbitrary-execution tools (`execute_python`, `execute_python_script`, `run_console_command`, `execute_editor_command`); everything else works inside the editor, the game process and the project files. |
+
+The hints are advice for the client (for example to ask before a destructive call); they are not enforcement. The enforcement is in section 5. The table was derived by reading each handler and is checked by `tests/test_tool_hints.py` (every tool has an entry, a read-only tool is never destructive, tools that close the editor or launch the game are not read-only, ...). When a tool changes what it does, update its entry; `docs/tools.md` shows the hints per tool.
+
 ## 7. Known unfixed defects in the plugin
 
 These come from a read-through of the plugin source and were re-checked against it where noted. They are not fixed. The IDs are labels from an internal audit that is not published. D1 (any web page could run code) is the one the first-byte rule fixed, so it is not listed.

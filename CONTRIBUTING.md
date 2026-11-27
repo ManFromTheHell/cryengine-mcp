@@ -38,9 +38,10 @@ This project is an MCP server for the CRYENGINE 5.7.1 Sandbox editor plus a C++ 
 
    The docstring is the tool description the client sees and `docs/tools.md` is generated from it. Return `_refusal(exc)` (`{"ok": False, "refused": "..."}`) for an expected refusal. Tools that talk to the editor use the helpers near the top of `server.py` (`_send_command`, `_send_structured`; helper modules use `bridge_py.send`); do not open your own socket.
 3. **Add it to a family** in the `FAMILIES` table (`server.py`, just above `tool_guide`). `tool_guide` lists any tool that no family claims under `unclassified`, and `tests/test_mcp_tools.py` checks that none is.
-4. **Add a test** (below).
-5. **Regenerate the tool reference:** `python tools/gen_tools_doc.py` writes `docs/tools.md`; `python tools/gen_tools_doc.py --check` exits 1 when it is out of date. The script has no `--help`: any argument other than `--check` is ignored and the files are rewritten. Flags such as "needs editor" and "writes files" come from `tools/tool_meta.json`; add an entry for your tool there.
-6. **Add a knowledge chunk** if you learned something that fails silently or costs a build cycle (below).
+4. **Add its safety hints** to `tools/tool_hints.json` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint` and a one-sentence `why`; definitions in docs/safety.md section 6a). `tests/test_tool_hints.py` fails for a tool without an entry.
+5. **Add a test** (below).
+6. **Regenerate the tool reference:** `python tools/gen_tools_doc.py` writes `docs/tools.md`; `python tools/gen_tools_doc.py --check` exits 1 when it is out of date. The script has no `--help`: any argument other than `--check` is ignored and the files are rewritten. Flags such as "needs editor" and "writes files" come from `tools/tool_meta.json`; add an entry for your tool there.
+7. **Add a knowledge chunk** if you learned something that fails silently or costs a build cycle (below).
 
 ## Tests
 

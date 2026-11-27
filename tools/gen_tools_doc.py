@@ -203,6 +203,7 @@ def build():
     w("| Closes editor | `yes`: the tool closes Sandbox.exe to run, as a graceful save-and-close (it refuses unless `allow_editor_close=true` is passed). `depends on kind`: `start_job` closes the editor only for some job kinds, see below. `no`: it does not close the editor. |")
     w("| Launches game | `yes`: the tool starts the packaged game executable. `depends on kind`: see `start_job`. `no`: it does not. |")
     w("| Side effects | Condensed from the review. \"Unsaved\" means the change is in the editor's memory until the level is saved. |")
+    w("| Hints | The MCP safety annotations the tool registers with (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`; table in `tools/tool_hints.json`, checked by `tests/test_tool_hints.py`). `read-only`: it does not modify the editor, the project or user files (its own caches and scratch output do not count). Otherwise `changes`, then `destructive` (it can delete, overwrite, discard or run arbitrary code) or `additive/reversible`, `idempotent` (repeating the same call adds nothing) and `open-world` (arbitrary code or commands). |")
     w("| Helpers | The Python modules (and a few functions) in this repository that do the work. See [modules.md](modules.md). |")
     w("")
     w("`wait_for_editor`, `health_check` and `project_info` are probes: they report the state of the editor or the project and change nothing (`wait_for_editor` only starts Sandbox when `CLAUDE_AUTO_RECOVER=1`, which is off by default).")
@@ -255,11 +256,11 @@ def build():
         if f in FAMILY_BLURB:
             w(FAMILY_BLURB[f])
             w("")
-        w("| Tool | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |")
-        w("|---|---|---|---|---|---|---|")
+        w("| Tool | Hints | Needs editor | Writes files | Closes editor | Launches game | Side effects | Helpers |")
+        w("|---|---|---|---|---|---|---|---|")
         for t in ts:
-            w("| `%s` | %s | %s | %s | %s | %s | %s |" % (
-                t["name"], t["editor"], t["writes"], t["closes"], t["launches"],
+            w("| `%s` | %s | %s | %s | %s | %s | %s | %s |" % (
+                t["name"], hint_cell(t["name"]), t["editor"], t["writes"], t["closes"], t["launches"],
                 cell(t["effects"]), cell(pathify(t["helpers"]))))
         w("")
         for t in ts:
@@ -316,6 +317,23 @@ def job_kinds():
 
 MODULE_META = ROOT / "tools" / "module_meta.json"
 MODULES_OUT = ROOT / "docs" / "modules.md"
+HINTS = json.loads((ROOT / "tools" / "tool_hints.json").read_text(encoding="utf-8"))   # the MCP annotations every tool registers with
+
+
+def hint_cell(name):
+    """short form of the four MCP hints: read-only | changes [+ destructive] [+ idempotent] [+ open-world]"""
+    h = HINTS.get(name)
+    if not h:
+        return "not set"
+    if h["readOnlyHint"]:
+        return "read-only"
+    bits = ["changes", "destructive" if h["destructiveHint"] else "additive/reversible"]
+    if h["idempotentHint"]:
+        bits.append("idempotent")
+    if h["openWorldHint"]:
+        bits.append("open-world")
+    return ", ".join(bits)
+
 FOLDERS = json.loads((ROOT / "tools" / "module_folders.json").read_text(encoding="utf-8"))   # module file name -> folder
 _MODNAME = re.compile(r"(?<![\w/.\-])([A-Za-z0-9_]+\.py)\b")
 

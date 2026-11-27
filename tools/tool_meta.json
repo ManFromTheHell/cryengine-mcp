@@ -1473,7 +1473,7 @@
   "closes": "no",
   "editor": "no",
   "editor_note": "",
-  "effects": "writes or deletes active_project.txt (next to project_root.py)",
+  "effects": "writes active_project.txt in the repository root; path=\"\" deletes it",
   "family": "Project and server",
   "helpers": "project_root",
   "launches": "no",

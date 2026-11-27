@@ -4,6 +4,10 @@ All notable changes are listed here, newest first. Targets CRYENGINE 5.7.1 LTS.
 
 ## Unreleased
 
+### Added
+
+- **MCP tool hints.** All 154 tools register with `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` (table `tools/tool_hints.json`, wired in `server.py`, per-tool column in `docs/tools.md`, checked by `tests/test_tool_hints.py`). `use_project`'s description now states plainly that it overwrites and deletes `active_project.txt`.
+
 ### Changed
 
 - **Portable defaults.** No module defaults to a folder of the original machine any more. `_paths.py` now provides `WORKSPACE` (`CRYENGINE_WORKSPACE`, else the older `CRYENGINE_STATE_DIR` / `CLAUDE_STATE_DIR`, else `<repository>/state`), `ENGINE_SOURCE` (`CRYENGINE_SOURCE`, else `CRYENGINE_SOURCE_DIR`, else unset) and `MOTIONBRICKS_ROOT` (`MOTIONBRICKS_ROOT`, else `<repository>/anim_work/motionbricks`). The deploy lock, the "closed on purpose" marker, the pause and last-level files, the game trace log and the devloop batch files all live in the workspace folder, so `CLAUDE_STATE_DIR` and `CRYENGINE_STATE_DIR` no longer name different folders.
